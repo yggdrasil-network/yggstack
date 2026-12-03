@@ -27,6 +27,8 @@ type YggdrasilNIC struct {
 
 func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 	rwc := ipv6rwc.NewReadWriteCloser(ygg)
+	// ipv6rwc starts at 1280 and leaves raising it to the caller, as the TUN adapter does.
+	rwc.SetMTU(rwc.MaxMTU())
 	mtu := rwc.MTU()
 	nic := &YggdrasilNIC{
 		ipv6rwc:    rwc,
