@@ -426,8 +426,7 @@ func main() {
 						}
 					}
 
-					udpFwdConnPtr := udpSession.conn.(*gonet.UDPConn)
-					udpFwdConn := *udpFwdConnPtr
+					udpFwdConn := udpSession.conn.(*gonet.UDPConn)
 
 					_, err = udpFwdConn.Write(udpBuffer[:bytesRead])
 					if err != nil {
@@ -517,8 +516,7 @@ func main() {
 						}
 					}
 
-					udpFwdConnPtr := udpSession.conn.(*net.UDPConn)
-					udpFwdConn := *udpFwdConnPtr
+					udpFwdConn := udpSession.conn.(*net.UDPConn)
 
 					_, err = udpFwdConn.Write(udpBuffer[:bytesRead])
 					if err != nil {
