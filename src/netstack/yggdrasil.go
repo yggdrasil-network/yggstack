@@ -3,6 +3,7 @@ package netstack
 import (
 	"log"
 	"net"
+	"sync"
 
 	"github.com/yggdrasil-network/yggdrasil-go/src/core"
 	"github.com/yggdrasil-network/yggdrasil-go/src/ipv6rwc"
@@ -16,12 +17,14 @@ import (
 )
 
 type YggdrasilNIC struct {
-	stack       *YggdrasilNetstack
 	ipv6rwc     *ipv6rwc.ReadWriteCloser
 	dispatcher  stack.NetworkDispatcher
 	readBuf     []byte
 	rstPackets  chan *stack.PacketBuffer
 	packetQueue chan []byte
+	done        chan struct{}
+	closeOnce   sync.Once
+	loops       sync.WaitGroup
 }
 
 func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
@@ -34,7 +37,9 @@ func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 		readBuf:     make([]byte, mtu),
 		rstPackets:  make(chan *stack.PacketBuffer, 100),
 		packetQueue: make(chan []byte, 1000),
+		done:        make(chan struct{}),
 	}
+	s.nic = nic
 	if err := s.stack.CreateNIC(1, nic); err != nil {
 		return err
 	}
@@ -44,8 +49,7 @@ func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 		for {
 			rx, err = nic.ipv6rwc.Read(nic.readBuf)
 			if err != nil {
-				log.Println(err)
-				break
+				return
 			}
 
 			packet := make([]byte, rx)
@@ -53,28 +57,42 @@ func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 
 			select {
 			case nic.packetQueue <- packet:
+			case <-nic.done:
+				return
 			default:
 				log.Println("Packet queue full, dropping packet")
 			}
 		}
 	}()
+	nic.loops.Add(2)
 	go func() {
-		for packet := range nic.packetQueue {
-			pkb := stack.NewPacketBuffer(stack.PacketBufferOptions{
-				Payload: buffer.MakeWithData(packet),
-			})
-			nic.dispatcher.DeliverNetworkPacket(ipv6.ProtocolNumber, pkb)
-			pkb.DecRef()
+		defer nic.loops.Done()
+		for {
+			select {
+			case packet := <-nic.packetQueue:
+				pkb := stack.NewPacketBuffer(stack.PacketBufferOptions{
+					Payload: buffer.MakeWithData(packet),
+				})
+				nic.dispatcher.DeliverNetworkPacket(ipv6.ProtocolNumber, pkb)
+				pkb.DecRef()
+			case <-nic.done:
+				return
+			}
 		}
 	}()
 	go func() {
+		defer nic.loops.Done()
 		for {
-			pkt := <-nic.rstPackets
-			if pkt == nil {
-				continue
+			select {
+			case pkt := <-nic.rstPackets:
+				if pkt == nil {
+					continue
+				}
+				_ = nic.writePacket(pkt)
+				pkt.DecRef()
+			case <-nic.done:
+				return
 			}
-			_ = nic.writePacket(pkt)
-			pkt.DecRef()
 		}
 	}()
 	_, snet, err := net.ParseCIDR("0200::/7")
@@ -194,9 +212,11 @@ func (e *YggdrasilNIC) ParseHeader(*stack.PacketBuffer) bool {
 	return true
 }
 
+// Close stops the goroutines that move packets and waits for them. The one
+// reading from Yggdrasil stops once the core is closed.
 func (e *YggdrasilNIC) Close() {
-	e.stack.stack.RemoveNIC(1)
-	e.dispatcher = nil
+	e.closeOnce.Do(func() { close(e.done) })
+	e.loops.Wait()
 }
 
 func (e *YggdrasilNIC) SetOnCloseAction(func()) {}

@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/url"
+	"runtime"
 	"testing"
 	"time"
 
@@ -107,5 +108,22 @@ func TestConcurrentStreamsArriveWhole(t *testing.T) {
 		case <-time.After(60 * time.Second):
 			t.Fatal("the streams did not arrive")
 		}
+
+func TestCloseStopsTheStackGoroutines(t *testing.T) {
+	c := newNode(t)
+	before := runtime.NumGoroutine()
+	s, err := CreateYggdrasilNetstack(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	c.Stop()
+	deadline := time.Now().Add(5 * time.Second)
+	for runtime.NumGoroutine() > before {
+		if time.Now().After(deadline) {
+			buf := make([]byte, 1<<16)
+			t.Fatalf("%d goroutines left over:\n%s", runtime.NumGoroutine()-before, buf[:runtime.Stack(buf, true)])
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }
