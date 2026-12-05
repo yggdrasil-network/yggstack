@@ -1,6 +1,6 @@
 module github.com/yggdrasil-network/yggstack
 
-go 1.26.0
+go 1.26.3
 
 require (
 	github.com/gologme/log v1.3.0
@@ -8,7 +8,7 @@ require (
 	github.com/hjson/hjson-go/v4 v4.7.1
 	github.com/things-go/go-socks5 v0.1.3
 	github.com/yggdrasil-network/yggdrasil-go v0.5.15
-	gvisor.dev/gvisor v0.0.0-20250812171554-968e93457fe6
+	gvisor.dev/gvisor v0.0.0-20261008000517-3b87f090dbda
 )
 
 require (
@@ -22,8 +22,9 @@ require (
 	github.com/quic-go/quic-go v0.64.1 // indirect
 	github.com/wlynxg/anet v0.0.5 // indirect
 	golang.org/x/crypto v0.58.0 // indirect
+	golang.org/x/exp v0.0.0-20250711185948-6ae5c78190dc // indirect
 	golang.org/x/net v0.61.0 // indirect
 	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
-	golang.org/x/time v0.7.0 // indirect
+	golang.org/x/time v0.15.0 // indirect
 )
