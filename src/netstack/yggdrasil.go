@@ -21,7 +21,7 @@ type YggdrasilNIC struct {
 	dispatcher  stack.NetworkDispatcher
 	readBuf     []byte
 	rstPackets  chan *stack.PacketBuffer
-	packetQueue chan []byte
+	packetQueue chan *buffer.View
 	done        chan struct{}
 	closeOnce   sync.Once
 	loops       sync.WaitGroup
@@ -36,7 +36,7 @@ func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 		ipv6rwc:     rwc,
 		readBuf:     make([]byte, mtu),
 		rstPackets:  make(chan *stack.PacketBuffer, 100),
-		packetQueue: make(chan []byte, 1000),
+		packetQueue: make(chan *buffer.View, 1000),
 		done:        make(chan struct{}),
 	}
 	s.nic = nic
@@ -51,16 +51,8 @@ func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 			if err != nil {
 				return
 			}
-
-			packet := make([]byte, rx)
-			copy(packet, nic.readBuf[:rx])
-
-			select {
-			case nic.packetQueue <- packet:
-			case <-nic.done:
+			if !nic.queuePacket(nic.readBuf[:rx]) {
 				return
-			default:
-				log.Println("Packet queue full, dropping packet")
 			}
 		}
 	}()
@@ -71,7 +63,7 @@ func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 			select {
 			case packet := <-nic.packetQueue:
 				pkb := stack.NewPacketBuffer(stack.PacketBufferOptions{
-					Payload: buffer.MakeWithData(packet),
+					Payload: buffer.MakeWithView(packet),
 				})
 				nic.dispatcher.DeliverNetworkPacket(ipv6.ProtocolNumber, pkb)
 				pkb.DecRef()
@@ -124,6 +116,23 @@ func (s *YggdrasilNetstack) NewYggdrasilNIC(ygg *core.Core) tcpip.Error {
 		}
 	}
 	return nil
+}
+
+// queuePacket hands a copy of a received packet to the delivery loop. It
+// reports false once the NIC is closed.
+func (e *YggdrasilNIC) queuePacket(b []byte) bool {
+	packet := buffer.NewViewWithData(b)
+	select {
+	case e.packetQueue <- packet:
+		return true
+	case <-e.done:
+		packet.Release()
+		return false
+	default:
+		packet.Release()
+		log.Println("Packet queue full, dropping packet")
+		return true
+	}
 }
 
 func (e *YggdrasilNIC) Attach(dispatcher stack.NetworkDispatcher) { e.dispatcher = dispatcher }

@@ -11,6 +11,8 @@ import (
 
 	"github.com/yggdrasil-network/yggdrasil-go/src/config"
 	"github.com/yggdrasil-network/yggdrasil-go/src/core"
+
+	"gvisor.dev/gvisor/pkg/buffer"
 )
 
 func newNode(tb testing.TB) *core.Core {
@@ -108,6 +110,8 @@ func TestConcurrentStreamsArriveWhole(t *testing.T) {
 		case <-time.After(60 * time.Second):
 			t.Fatal("the streams did not arrive")
 		}
+	}
+}
 
 func TestCloseStopsTheStackGoroutines(t *testing.T) {
 	c := newNode(t)
@@ -125,5 +129,19 @@ func TestCloseStopsTheStackGoroutines(t *testing.T) {
 			t.Fatalf("%d goroutines left over:\n%s", runtime.NumGoroutine()-before, buf[:runtime.Stack(buf, true)])
 		}
 		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// Packets arrive at line rate, so handing one to the delivery loop should
+// reuse pooled buffers rather than allocate.
+func TestQueuePacketDoesNotAllocate(t *testing.T) {
+	nic := &YggdrasilNIC{packetQueue: make(chan *buffer.View, 1), done: make(chan struct{})}
+	packet := make([]byte, 1400)
+	allocs := testing.AllocsPerRun(100, func() {
+		nic.queuePacket(packet)
+		(<-nic.packetQueue).Release()
+	})
+	if allocs != 0 {
+		t.Fatalf("queuePacket allocated %v times per packet, want 0", allocs)
 	}
 }
