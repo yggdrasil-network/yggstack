@@ -108,6 +108,8 @@ func TestConcurrentStreamsArriveWhole(t *testing.T) {
 		case <-time.After(60 * time.Second):
 			t.Fatal("the streams did not arrive")
 		}
+	}
+}
 
 func TestCloseStopsTheStackGoroutines(t *testing.T) {
 	c := newNode(t)
