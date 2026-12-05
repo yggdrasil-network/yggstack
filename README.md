@@ -1,6 +1,7 @@
 # Yggstack - Yggdrasil as SOCKS proxy / port forwarder
 
 [![Build status](https://github.com/yggdrasil-network/yggstack/actions/workflows/trunk.yml/badge.svg)](https://github.com/yggdrasil-network/yggstack/actions/workflows/trunk.yml)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/yggdrasil-network/yggstack)
 
 ## Introduction
 
