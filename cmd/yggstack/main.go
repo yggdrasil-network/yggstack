@@ -120,16 +120,16 @@ func main() {
 
 	case *useconf:
 		if _, err := cfg.ReadFrom(os.Stdin); err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 
 	case *useconffile != "":
 		f, err := os.Open(*useconffile)
 		if err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		if _, err := cfg.ReadFrom(f); err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		_ = f.Close()
 
@@ -143,7 +143,7 @@ func main() {
 			bs, err = hjson.Marshal(cfg)
 		}
 		if err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		fmt.Println(string(bs))
 		return
@@ -193,7 +193,7 @@ func main() {
 			bs, err = hjson.Marshal(cfg)
 		}
 		if err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		fmt.Println(string(bs))
 		return
@@ -201,7 +201,7 @@ func main() {
 	case *exportkey:
 		pem, err := cfg.MarshalPEMPrivateKey()
 		if err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		fmt.Println(string(pem))
 		return
@@ -229,12 +229,12 @@ func main() {
 		for _, allowed := range cfg.AllowedPublicKeys {
 			k, err := hex.DecodeString(allowed)
 			if err != nil {
-				panic(err)
+				panicOrInterrupt(ctx, err)
 			}
 			options = append(options, core.AllowedPublicKey(k[:]))
 		}
 		if n.core, err = core.New(cfg.Certificate, logger, options...); err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		address, subnet := n.core.Address(), n.core.Subnet()
 		publicstr := hex.EncodeToString(n.core.PublicKey())
@@ -253,7 +253,7 @@ func main() {
 			options = append(options, admin.LogLookups{})
 		}
 		if n.admin, err = admin.New(n.core, logger, options...); err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		if n.admin != nil {
 			n.admin.SetupAdminHandlers()
@@ -274,7 +274,7 @@ func main() {
 			})
 		}
 		if n.multicast, err = multicast.New(n.core, logger, options...); err != nil {
-			panic(err)
+			panicOrInterrupt(ctx, err)
 		}
 		if n.admin != nil && n.multicast != nil {
 			n.multicast.SetupAdminHandlers(n.admin)
@@ -284,7 +284,7 @@ func main() {
 	// Setup Yggdrasil netstack
 	s, err := netstack.CreateYggdrasilNetstack(n.core)
 	if err != nil {
-		panic(err)
+		panicOrInterrupt(ctx, err)
 	}
 
 	// Create SOCKS server
@@ -310,12 +310,12 @@ func main() {
 				logger.Infof("Starting SOCKS server on %s", *socks)
 				n.socks5Tcp, err = net.Listen("tcp", *socks)
 				if err != nil {
-					panic(err)
+					panicOrInterrupt(ctx, err)
 				}
 				go func() {
 					err := server.Serve(n.socks5Tcp)
-					if err != nil && !errors.Is(err, context.Canceled) {
-						panic(err)
+					if err != nil {
+						panicOrInterrupt(ctx, err)
 					}
 				}()
 			} else {
@@ -332,19 +332,19 @@ func main() {
 							// Unlink dead socket if not connected
 							err = os.RemoveAll(*socks)
 							if err != nil {
-								panic(err)
+								panicOrInterrupt(ctx, err)
 							}
 						} else {
 							panic(fmt.Errorf("Another yggstack instance is listening on socket '%s'", *socks))
 						}
 					} else {
-						panic(err)
+						panicOrInterrupt(ctx, err)
 					}
 				}
 				go func() {
 					err := server.Serve(n.socks5Unix)
-					if err != nil && !errors.Is(err, context.Canceled) {
-						panic(err)
+					if err != nil {
+						panicOrInterrupt(ctx, err)
 					}
 				}()
 			}
@@ -358,13 +358,13 @@ func main() {
 			go func(mapping types.TCPMapping) {
 				listener, err := net.ListenTCP("tcp", mapping.Listen)
 				if err != nil {
-					panic(err)
+					panicOrInterrupt(ctx, err)
 				}
 				logger.Infof("Mapping local TCP port %d to Yggdrasil %s", mapping.Listen.Port, mapping.Mapped)
 				for {
 					c, err := listener.Accept()
 					if err != nil {
-						panic(err)
+						panicOrInterrupt(ctx, err)
 					}
 					r, err := s.DialTCP(mapping.Mapped)
 					if err != nil {
@@ -386,7 +386,7 @@ func main() {
 				mtu := n.core.MTU()
 				udpListenConn, err := net.ListenUDP("udp", mapping.Listen)
 				if err != nil {
-					panic(err)
+					panicOrInterrupt(ctx, err)
 				}
 				logger.Infof("Mapping local UDP port %d to Yggdrasil %s", mapping.Listen.Port, mapping.Mapped)
 				localUdpConnections := new(sync.Map)
@@ -447,13 +447,13 @@ func main() {
 			go func(mapping types.TCPMapping) {
 				listener, err := s.ListenTCP(mapping.Listen)
 				if err != nil {
-					panic(err)
+					panicOrInterrupt(ctx, err)
 				}
 				logger.Infof("Mapping Yggdrasil TCP port %d to %s", mapping.Listen.Port, mapping.Mapped)
 				for {
 					c, err := listener.Accept()
 					if err != nil {
-						panic(err)
+						panicOrInterrupt(ctx, err)
 					}
 					r, err := net.DialTCP("tcp", nil, mapping.Mapped)
 					if err != nil {
@@ -475,7 +475,7 @@ func main() {
 				mtu := n.core.MTU()
 				udpListenConn, err := s.ListenUDP(mapping.Listen)
 				if err != nil {
-					panic(err)
+					panicOrInterrupt(ctx, err)
 				}
 				logger.Infof("Mapping Yggdrasil UDP port %d to %s", mapping.Listen.Port, mapping.Mapped)
 				remoteUdpConnections := new(sync.Map)
@@ -569,6 +569,14 @@ func isErrorAddressAlreadyInUse(err error) bool {
 	}
 	return false
 }
+
+// Helper to panic on error if context was not canceled
+func panicOrInterrupt(ctx context.Context, err error) {
+	if err != nil && ctx.Err() == nil {
+		panic(err)
+	}
+}
+
 
 // Helper to set logging level
 func setLogLevel(loglevel string, logger *log.Logger) {
