@@ -42,7 +42,7 @@ Tagged releases provide packages similar to Yggdrasil.
 If you want to build from source, as opposed to installing one of the pre-built
 packages:
 
-1. Install [Go](https://golang.org) Minimum Go version is specified [here](https://github.com/yggdrasil-network/yggstack/blob/develop/.github/workflows/trunk.yml?L17)
+1. Install [Go](https://golang.org) Minimum Go version is specified [here](https://github.com/yggdrasil-network/yggstack/blob/develop/.github/workflows/trunk.yml?#L17)
 2. Clone this repository
 2. Run `./build`
 
