@@ -314,7 +314,7 @@ func main() {
 				}
 				go func() {
 					err := server.Serve(n.socks5Tcp)
-					if err != nil {
+					if err != nil && !errors.Is(err, context.Canceled) {
 						panic(err)
 					}
 				}()
@@ -343,7 +343,7 @@ func main() {
 				}
 				go func() {
 					err := server.Serve(n.socks5Unix)
-					if err != nil {
+					if err != nil && !errors.Is(err, context.Canceled) {
 						panic(err)
 					}
 				}()
@@ -545,6 +545,7 @@ func main() {
 		_ = n.socks5Tcp.Close()
 		logger.Infof("Stopped SOCKS5 TCP listener")
 	}
+	s.Close()
 	n.core.Stop()
 }
 
