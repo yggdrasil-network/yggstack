@@ -17,17 +17,206 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: write
-  packages: write
-
 jobs:
   build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
+      matrix:
+        include:
+          - name: Linux-static / *BSD-static / Android
+            os: ubuntu-latest
+            artifact: unix-android
+            targets: |
+              # NOTE: Go toolchain does produce dynamically linked binaries
+              # for native-architecture Linux/*BSD. Since we are building on amd64,
+              # request this build to be fully static like the other builds
+              echo "::group::yggstack-linux-amd64-static"
+              GOOS=linux GOARCH=amd64 ./build -s -o yggstack-linux-amd64-static
+              ! ldd yggstack-linux-amd64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-arm64-static"
+              GOOS=linux GOARCH=arm64 ./build -o yggstack-linux-arm64-static
+              ! ldd yggstack-linux-arm64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-armv6-static"
+              GOOS=linux GOARCH=arm GOARM=6 ./build -o yggstack-linux-armv6-static
+              ! ldd yggstack-linux-armv6-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-armv7-static"
+              GOOS=linux GOARCH=arm GOARM=7 ./build -o yggstack-linux-armv7-static
+              ! ldd yggstack-linux-armv7-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-i386-static"
+              GOOS=linux GOARCH=386 ./build -o yggstack-linux-i386-static
+              GOOS=linux GOARCH=386 ./build -o yggstack-linux-386-static
+              ! ldd yggstack-linux-i386-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-mips-sf-static"
+              GOOS=linux GOARCH=mips GOMIPS=softfloat ./build -o yggstack-linux-mips-sf-static
+              ! ldd yggstack-linux-mips-sf-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-mipsle-sf-static"
+              GOOS=linux GOARCH=mipsle GOMIPS=softfloat ./build -o yggstack-linux-mipsle-sf-static
+              ! ldd yggstack-linux-mipsle-sf-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-mips64-static"
+              GOOS=linux GOARCH=mips64 ./build -o yggstack-linux-mips64-static
+              ! ldd yggstack-linux-mips64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-mips64le-static"
+              GOOS=linux GOARCH=mips64le ./build -o yggstack-linux-mips64le-static
+              ! ldd yggstack-linux-mips64le-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-ppc64-static"
+              GOOS=linux GOARCH=ppc64 ./build -o yggstack-linux-ppc64-static
+              ! ldd yggstack-linux-ppc64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-ppc64le-static"
+              GOOS=linux GOARCH=ppc64le ./build -o yggstack-linux-ppc64le-static
+              ! ldd yggstack-linux-ppc64le-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-riscv64-static"
+              GOOS=linux GOARCH=riscv64 ./build -o yggstack-linux-riscv64-static
+              ! ldd yggstack-linux-riscv64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-linux-s390x-static"
+              GOOS=linux GOARCH=s390x ./build -o yggstack-linux-s390x-static
+              ! ldd yggstack-linux-s390x-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-freebsd-amd64-static"
+              GOOS=freebsd GOARCH=amd64 ./build -o yggstack-freebsd-amd64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-freebsd-arm64-static"
+              GOOS=freebsd GOARCH=arm64 ./build -o yggstack-freebsd-arm64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-freebsd-armv6-static"
+              GOOS=freebsd GOARCH=arm GOARM=6 ./build -o yggstack-freebsd-armv6-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-freebsd-armv7-static"
+              GOOS=freebsd GOARCH=arm GOARM=7 ./build -o yggstack-freebsd-armv7-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-freebsd-i386-static"
+              GOOS=freebsd GOARCH=386 ./build -o yggstack-freebsd-i386-static
+              GOOS=freebsd GOARCH=386 ./build -o yggstack-freebsd-386-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-openbsd-amd64-static"
+              GOOS=openbsd GOARCH=amd64 ./build -o yggstack-openbsd-amd64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-openbsd-arm64-static"
+              GOOS=openbsd GOARCH=arm64 ./build -o yggstack-openbsd-arm64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-openbsd-armv6-static"
+              GOOS=openbsd GOARCH=arm GOARM=6 ./build -o yggstack-openbsd-armv6-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-openbsd-armv7-static"
+              GOOS=openbsd GOARCH=arm GOARM=7 ./build -o yggstack-openbsd-armv7-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-openbsd-i386-static"
+              GOOS=openbsd GOARCH=386 ./build -o yggstack-openbsd-i386-static
+              GOOS=openbsd GOARCH=386 ./build -o yggstack-openbsd-386-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-netbsd-amd64-static"
+              GOOS=netbsd GOARCH=amd64 ./build -o yggstack-netbsd-amd64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-netbsd-arm64-static"
+              GOOS=netbsd GOARCH=arm64 ./build -o yggstack-netbsd-arm64-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-netbsd-armv6-static"
+              GOOS=netbsd GOARCH=arm GOARM=6 ./build -o yggstack-netbsd-armv6-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-netbsd-armv7-static"
+              GOOS=netbsd GOARCH=arm GOARM=7 ./build -o yggstack-netbsd-armv7-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-netbsd-i386-static"
+              GOOS=netbsd GOARCH=386 ./build -o yggstack-netbsd-i386-static
+              GOOS=netbsd GOARCH=386 ./build -o yggstack-netbsd-386-static
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-android-amd64"
+              CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android21-clang" GOOS=android GOARCH=amd64 ./build -o yggstack-android-amd64
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-android-arm64"
+              CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang" GOOS=android GOARCH=arm64 ./build -o yggstack-android-arm64
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-android-armv7"
+              CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi21-clang" GOOS=android GOARCH=arm GOARM=7 ./build -o yggstack-android-armv7
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-android-i386"
+              CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android21-clang" GOOS=android GOARCH=386 ./build -o yggstack-android-i386
+              CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android21-clang" GOOS=android GOARCH=386 ./build -o yggstack-android-386
+              echo "::endgroup::"
 
-    name: Build Windows/Linux-static/MacOS/*BSD-static/Android
-    runs-on: ubuntu-latest
+          - name: Windows
+            os: windows-latest
+            artifact: windows
+            targets: |
+              echo "::group::yggstack-windows-amd64.exe"
+              GOOS=windows GOARCH=amd64 ./build -o yggstack-windows-amd64.exe
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-windows-arm64.exe"
+              GOOS=windows GOARCH=arm64 ./build -o yggstack-windows-arm64.exe
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-windows-i386.exe"
+              GOOS=windows GOARCH=386 ./build -o yggstack-windows-i386.exe
+              GOOS=windows GOARCH=386 ./build -o yggstack-windows-386.exe
+              echo "::endgroup::"
+
+          - name: macOS / iOS
+            os: macos-latest
+            artifact: apple
+            targets: |
+              echo "::group::yggstack-darwin-amd64"
+              GOOS=darwin GOARCH=amd64 ./build -o yggstack-darwin-amd64
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-darwin-arm64"
+              GOOS=darwin GOARCH=arm64 ./build -o yggstack-darwin-arm64
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-ios-arm64"
+              GOOS=ios GOARCH=arm64 CGO_ENABLED=1 CC=$(go env GOROOT)/misc/ios/clangwrap.sh ./build -o yggstack-ios-arm64
+              echo "::endgroup::"
+              #
+              echo "::group::yggstack-ios-amd64"
+              GOOS=ios GOARCH=amd64 CGO_ENABLED=1 CC=$(go env GOROOT)/misc/ios/clangwrap.sh ./build -o yggstack-ios-amd64
+              echo "::endgroup::"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,212 +226,63 @@ jobs:
         with:
           go-version: '1.26'
 
-      - name: Check if commit needs a release upload
+      - name: Build yggstack executables
+        run: |
+          set -e
+          ${{ matrix.targets }}
+
+
+      - name: Run Go tests
+        run: go test -race ./...
+
+      - name: Run Go vet
+        run: go vet ./...
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: binaries-${{ matrix.artifact }}
+          path: yggstack-*
+          retention-days: 1
+
+  release:
+    name: Publish release & container image
+    needs: build
+    if: ${{ github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
+    runs-on: ubuntu-minimal
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set release metadata
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             echo "RELEASENAME=${GITHUB_REF_NAME}" >> "${GITHUB_ENV}"
           elif [ "${GITHUB_EVENT_NAME}" = "push" ] && [ "${GITHUB_REF}" = "refs/heads/develop" ]; then
             echo "PRERELEASE=--prerelease" >> "${GITHUB_ENV}"
             echo "RELEASENAME=trunk" >> "${GITHUB_ENV}"
-          else
-            echo "Not a tag or push to develop branch, skipping upload"
-            echo "SKIP_UPLOAD=1" >> "$GITHUB_ENV"
           fi
 
-      - name: Build yggstack executables
-        run: |
-          set -e
-          echo "::group::yggstack-windows-amd64.exe"
-          GOOS=windows GOARCH=amd64 ./build -o yggstack-windows-amd64.exe
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-windows-arm64.exe"
-          GOOS=windows GOARCH=arm64 ./build -o yggstack-windows-arm64.exe
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-windows-i386.exe"
-          GOOS=windows GOARCH=386 ./build -o yggstack-windows-i386.exe
-          GOOS=windows GOARCH=386 ./build -o yggstack-windows-386.exe
-          echo "::endgroup::"
-          #
-          # NOTE: Go toolchain does produce dynamically linked binaries
-          # for native-architecture Linux/*BSD. Since we are building on amd64,
-          # request this buid to be fully static like the othe builds
-          echo "::group::yggstack-linux-amd64-static"
-          GOOS=linux GOARCH=amd64 ./build -s -o yggstack-linux-amd64-static
-          ! ldd yggstack-linux-amd64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-arm64-static"
-          GOOS=linux GOARCH=arm64 ./build -o yggstack-linux-arm64-static
-          ! ldd yggstack-linux-arm64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-armv6-static"
-          GOOS=linux GOARCH=arm GOARM=6 ./build -o yggstack-linux-armv6-static
-          ! ldd yggstack-linux-armv6-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-armv7-static"
-          GOOS=linux GOARCH=arm GOARM=7 ./build -o yggstack-linux-armv7-static
-          ! ldd yggstack-linux-armv7-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-i386-static"
-          GOOS=linux GOARCH=386 ./build -o yggstack-linux-i386-static
-          GOOS=linux GOARCH=386 ./build -o yggstack-linux-386-static
-          ! ldd yggstack-linux-i386-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-mips-sf-static"
-          GOOS=linux GOARCH=mips GOMIPS=softfloat ./build -o yggstack-linux-mips-sf-static
-          ! ldd yggstack-linux-mips-sf-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-mipsle-sf-static"
-          GOOS=linux GOARCH=mipsle GOMIPS=softfloat ./build -o yggstack-linux-mipsle-sf-static
-          ! ldd yggstack-linux-mipsle-sf-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-mips64-static"
-          GOOS=linux GOARCH=mips64 ./build -o yggstack-linux-mips64-static
-          ! ldd yggstack-linux-mips64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-mips64le-static"
-          GOOS=linux GOARCH=mips64le ./build -o yggstack-linux-mips64le-static
-          ! ldd yggstack-linux-mips64le-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-ppc64-static"
-          GOOS=linux GOARCH=ppc64 ./build -o yggstack-linux-ppc64-static
-          ! ldd yggstack-linux-ppc64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-ppc64le-static"
-          GOOS=linux GOARCH=ppc64le ./build -o yggstack-linux-ppc64le-static
-          ! ldd yggstack-linux-ppc64le-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-riscv64-static"
-          GOOS=linux GOARCH=riscv64 ./build -o yggstack-linux-riscv64-static
-          ! ldd yggstack-linux-riscv64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-linux-s390x-static"
-          GOOS=linux GOARCH=s390x ./build -o yggstack-linux-s390x-static
-          ! ldd yggstack-linux-s390x-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-darwin-amd64"
-          GOOS=darwin GOARCH=amd64 ./build -o yggstack-darwin-amd64
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-darwin-arm64"
-          GOOS=darwin GOARCH=arm64 ./build -o yggstack-darwin-arm64
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-freebsd-amd64-static"
-          GOOS=freebsd GOARCH=amd64 ./build -o yggstack-freebsd-amd64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-freebsd-arm64-static"
-          GOOS=freebsd GOARCH=arm64 ./build -o yggstack-freebsd-arm64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-freebsd-armv6-static"
-          GOOS=freebsd GOARCH=arm GOARM=6 ./build -o yggstack-freebsd-armv6-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-freebsd-armv7-static"
-          GOOS=freebsd GOARCH=arm GOARM=7 ./build -o yggstack-freebsd-armv7-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-freebsd-i386-static"
-          GOOS=freebsd GOARCH=386 ./build -o yggstack-freebsd-i386-static
-          GOOS=freebsd GOARCH=386 ./build -o yggstack-freebsd-386-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-openbsd-amd64-static"
-          GOOS=openbsd GOARCH=amd64 ./build -o yggstack-openbsd-amd64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-openbsd-arm64-static"
-          GOOS=openbsd GOARCH=arm64 ./build -o yggstack-openbsd-arm64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-openbsd-armv6-static"
-          GOOS=openbsd GOARCH=arm GOARM=6 ./build -o yggstack-openbsd-armv6-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-openbsd-armv7-static"
-          GOOS=openbsd GOARCH=arm GOARM=7 ./build -o yggstack-openbsd-armv7-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-openbsd-i386-static"
-          GOOS=openbsd GOARCH=386 ./build -o yggstack-openbsd-i386-static
-          GOOS=openbsd GOARCH=386 ./build -o yggstack-openbsd-386-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-netbsd-amd64-static"
-          GOOS=netbsd GOARCH=amd64 ./build -o yggstack-netbsd-amd64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-netbsd-arm64-static"
-          GOOS=netbsd GOARCH=arm64 ./build -o yggstack-netbsd-arm64-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-netbsd-armv6-static"
-          GOOS=netbsd GOARCH=arm GOARM=6 ./build -o yggstack-netbsd-armv6-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-netbsd-armv7-static"
-          GOOS=netbsd GOARCH=arm GOARM=7 ./build -o yggstack-netbsd-armv7-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-netbsd-i386-static"
-          GOOS=netbsd GOARCH=386 ./build -o yggstack-netbsd-i386-static
-          GOOS=netbsd GOARCH=386 ./build -o yggstack-netbsd-386-static
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-android-amd64"
-          CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android21-clang" GOOS=android GOARCH=amd64 ./build -o yggstack-android-amd64
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-android-arm64"
-          CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang" GOOS=android GOARCH=arm64 ./build -o yggstack-android-arm64
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-android-armv7"
-          CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/armv7a-linux-androideabi21-clang" GOOS=android GOARCH=arm GOARM=7 ./build -o yggstack-android-armv7
-          echo "::endgroup::"
-          #
-          echo "::group::yggstack-android-i386"
-          CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android21-clang" GOOS=android GOARCH=386 ./build -o yggstack-android-i386
-          CGO_ENABLED=1 CC="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/i686-linux-android21-clang" GOOS=android GOARCH=386 ./build -o yggstack-android-386
-          echo "::endgroup::"
-          #
-          #echo "::group::yggstack-ios-arm64"
-          #GOOS=ios GOARCH=arm64 CC=$(go env GOROOT)/misc/ios/clangwrap.sh ./build -o yggstack-ios-arm64
-          #echo "::endgroup::"
-          #
-          #echo "::group::yggstack-ios-amd64"
-          #GOOS=ios GOARCH=amd64 CC=$(go env GOROOT)/misc/ios/clangwrap.sh ./build -o yggstack-ios-amd64
-          #echo "::endgroup::"
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: binaries-*
+          merge-multiple: true
 
       - name: Publish release
-        if: ${{ env.SKIP_UPLOAD == '' }}
         run: |
           gh release create "${RELEASENAME}" ${PRERELEASE} yggstack-* || gh release upload "${RELEASENAME}" yggstack-* --clobber
         env:
           GH_TOKEN: ${{ github.token }}
 
       - name: Set up Docker Buildx
-        if: ${{ env.SKIP_UPLOAD != '1' }}
         uses: docker/setup-buildx-action@v3
 
       - name: Login to GitHub Container Registry
-        if: ${{ env.SKIP_UPLOAD == '' }}
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -250,7 +290,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push yggstack container image
-        if: ${{ env.SKIP_UPLOAD == '' }}
         uses: docker/build-push-action@v6
         with:
           context: .
