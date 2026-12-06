@@ -252,7 +252,7 @@ jobs:
     name: Publish release & container image
     needs: build
     if: ${{ github.ref_type == 'tag' || (github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
-    runs-on: ubuntu-minimal
+    runs-on: ubuntu-slim
     permissions:
       contents: write
       packages: write
