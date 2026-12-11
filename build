@@ -19,7 +19,7 @@ if [ "${GOOS}" = 'android' ] && ver_le 1.23.0 "${GOVER}" ; then
     LDFLAGS="$LDFLAGS -checklinkname=0"
 fi
 
-while getopts "utc:l:dro:ps" option
+while getopts "utc:l:dro:psg" option
 do
   case "$option"
   in
@@ -32,6 +32,7 @@ do
   o) ARGS="$ARGS -o $OPTARG";;
   p) ARGS="$ARGS -buildmode=pie";;
   s) ARGS="$ARGS -tags netgo,osusergo,static" LDFLAGS="$LDFLAGS -extldflags '-static'" CGO_ENABLED=0;;
+  g) ARGS="$ARGS -tags netgo,osusergo" LDFLAGS="$LDFLAGS" CGO_ENABLED=0;;
   esac
 done
 
